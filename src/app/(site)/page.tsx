@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpRight,
   Banknote,
   CalendarHeart,
   ChefHat,
@@ -47,6 +48,14 @@ export default async function HomePage() {
     { Icon: CalendarHeart, title: t.home.v4Title, text: t.home.v4Text },
   ];
 
+  const marqueeItems = [
+    lx(lang, settings?.name ?? "Sip Coffee", settings?.nameAm ?? "ሲፕ ኮፊ"),
+    t.common.tagline,
+    t.home.heroNote1,
+    t.home.heroNote2,
+    t.home.heroNote3,
+  ];
+
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────── */}
@@ -59,6 +68,11 @@ export default async function HomePage() {
           />
         )}
         <div className="pointer-events-none absolute -right-20 top-10 -z-10 hidden h-64 w-64 animate-float rounded-full bg-gold-400/10 blur-3xl sm:block" aria-hidden="true" />
+        <div className="pointer-events-none absolute left-[8%] top-[22%] -z-10 hidden h-40 w-40 animate-float-slow rounded-full bg-forest-500/25 blur-3xl lg:block" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 -z-10 hero-sheen" aria-hidden="true" />
+        <span className="hero-steam bottom-[16%] left-[58%] hidden sm:block" style={{ animationDelay: "0s" }} aria-hidden="true" />
+        <span className="hero-steam bottom-[22%] left-[66%] hidden h-40 w-24 sm:block" style={{ animationDelay: "1.9s" }} aria-hidden="true" />
+        <span className="hero-steam bottom-[12%] left-[75%] hidden h-44 w-28 sm:block" style={{ animationDelay: "3.6s" }} aria-hidden="true" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-forest-950 via-forest-950/90 to-forest-900/40" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950/85 via-transparent to-forest-950/30" />
         <div className="wrap flex flex-col justify-center py-20 sm:py-28 lg:min-h-[620px] lg:py-32">
@@ -95,19 +109,41 @@ export default async function HomePage() {
             </ul>
           </div>
         </div>
+        <div className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 lg:block" aria-hidden="true">
+          <span className="flex h-9 w-6 items-start justify-center rounded-full border border-cream-50/35 p-1.5">
+            <span className="h-2 w-1 animate-bob rounded-full bg-gold-400" />
+          </span>
+        </div>
+      </section>
+
+      {/* ── Brand marquee ────────────────────────────────────── */}
+      <section className="overflow-hidden border-b border-gold-500/50 bg-gold-400 py-3 text-forest-950" aria-hidden="true">
+        <div className="marquee-mask flex w-max animate-marquee hover:[animation-play-state:paused]">
+          {[0, 1].map((dup) => (
+            <ul key={dup} className="flex shrink-0 items-center">
+              {marqueeItems.map((item, i) => (
+                <li key={i} className="flex items-center text-[12.5px] font-semibold uppercase tracking-[0.18em]">
+                  <span className="px-5">{item}</span>
+                  <span className="text-forest-800/60">✦</span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </section>
 
       {/* ── Values ───────────────────────────────────────────── */}
-      <section className="border-b border-line bg-cream-50">
+      <section id="values" className="scroll-mt-20 border-b border-line bg-cream-50">
         <div className="wrap grid gap-4 py-12 sm:grid-cols-2 sm:py-14 lg:grid-cols-4">
           {values.map(({ Icon, title, text }, i) => (
             <Reveal key={title} delay={i * 90} className="h-full">
-              <div className="h-full rounded-2xl border border-line/70 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/60 hover:shadow-lg hover:shadow-forest-950/5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-forest-800 text-gold-300">
+              <div className="group relative h-full overflow-hidden rounded-2xl border border-line/70 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/60 hover:shadow-lg hover:shadow-forest-950/5">
+                <span className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gold-300/0 blur-2xl transition-colors duration-500 group-hover:bg-gold-300/40" aria-hidden="true" />
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-forest-800 text-gold-300 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                   <Icon size={20} />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-semibold text-forest-900">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{text}</p>
+                <h3 className="relative mt-4 font-display text-lg font-semibold text-forest-900">{title}</h3>
+                <p className="relative mt-1.5 text-sm leading-relaxed text-ink-soft">{text}</p>
               </div>
             </Reveal>
           ))}
@@ -154,17 +190,20 @@ export default async function HomePage() {
                 <Reveal key={c.id} delay={(i % 8) * 60}>
                   <Link
                     href={`/menu#cat-${c.slug}`}
-                    className="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-forest-900 shadow-sm transition-shadow duration-300 hover:shadow-xl hover:shadow-forest-950/20"
+                    className="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-forest-900 shadow-sm ring-1 ring-transparent transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-forest-950/20 hover:ring-2 hover:ring-gold-400/70"
                   >
                     {c.image && (
                       <img
                         src={c.image}
                         alt={lx(lang, c.name, c.nameAm)}
                         loading="lazy"
-                        className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+                        className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-110"
                       />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/25 to-transparent" />
+                    <span className="absolute right-3 top-3 flex h-8 w-8 translate-x-1.5 items-center justify-center rounded-full bg-cream-50/15 text-cream-50 opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" aria-hidden="true">
+                      <ArrowUpRight size={15} />
+                    </span>
                     <div className="absolute inset-x-0 bottom-0 p-4">
                       <p className="font-display text-lg font-semibold leading-tight text-cream-50 sm:text-xl">
                         {lx(lang, c.name, c.nameAm)}
@@ -238,8 +277,9 @@ export default async function HomePage() {
                 </Link>
               </div>
             </Reveal>
-            <Reveal delay={140} className="relative">
+            <Reveal delay={140} variant="zoom" className="relative">
               <div className="absolute -inset-3 rounded-[2rem] border border-gold-500/25" aria-hidden="true" />
+              <div className="absolute -bottom-7 -right-7 h-28 w-28 animate-spin-slow rounded-full border border-dashed border-gold-400/50" aria-hidden="true" />
               <img
                 src={settings?.cateringImage || "/images/catering.jpg"}
                 alt={t.nav.catering}
@@ -357,9 +397,9 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <Reveal delay={120} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-forest-800 to-forest-950 p-8 text-cream-50">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold-500/15 blur-2xl" aria-hidden="true" />
-            <div className="pointer-events-none absolute -bottom-20 -left-10 h-52 w-52 rounded-full bg-forest-500/25 blur-3xl" />
+          <Reveal delay={120} variant="right" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-forest-800 to-forest-950 p-8 text-cream-50">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 animate-float-slow rounded-full bg-gold-500/15 blur-2xl" aria-hidden="true" />
+            <div className="pointer-events-none absolute -bottom-20 -left-10 h-52 w-52 animate-float rounded-full bg-forest-500/25 blur-3xl" />
             <img
               src={settings?.logoUrl || "/brand/logo-512.png"}
               alt=""
@@ -381,7 +421,8 @@ export default async function HomePage() {
       </section>
 
       {/* ── Order CTA band ───────────────────────────────────── */}
-      <section className="bg-gradient-to-r from-forest-900 via-forest-800 to-forest-700 text-cream-50">
+      <section className="relative overflow-hidden bg-gradient-to-r from-forest-900 via-forest-700 to-forest-900 bg-[length:200%_100%] text-cream-50 animate-gradient-pan">
+        <div className="pointer-events-none absolute -left-10 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-gold-400/10 blur-3xl" aria-hidden="true" />
         <Reveal className="wrap flex flex-col items-start justify-between gap-6 py-12 sm:flex-row sm:items-center sm:py-14">
           <div className="max-w-2xl">
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{t.home.orderCtaTitle}</h2>

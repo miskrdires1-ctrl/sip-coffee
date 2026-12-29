@@ -83,14 +83,19 @@ export function Header({ lang, logoUrl, brandName, brandNameAm }: Props) {
               key={l.href}
               href={l.href}
               className={cn(
-                "relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                "group relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
                 isActive(l.href) ? "text-gold-300" : "text-cream-100/80 hover:text-cream-50",
               )}
             >
               {l.label}
-              {isActive(l.href) && (
-                <span className="absolute inset-x-3.5 -bottom-[1px] h-[2px] rounded-full bg-gold-400" />
-              )}
+              <span
+                className={cn(
+                  "absolute inset-x-3.5 -bottom-[1px] h-[2px] origin-left rounded-full transition-transform duration-300 ease-out",
+                  isActive(l.href)
+                    ? "scale-x-100 bg-gold-400"
+                    : "scale-x-0 bg-gold-400/60 group-hover:scale-x-100",
+                )}
+              />
             </Link>
           ))}
         </nav>

@@ -12,11 +12,13 @@ type RevealTag = "div" | "section" | "article" | "li" | "ol" | "ul" | "figure" |
 export function Reveal({
   as = "div",
   delay = 0,
+  variant = "up",
   className,
   children,
 }: {
   as?: RevealTag;
   delay?: number;
+  variant?: "up" | "left" | "right" | "zoom";
   className?: string;
   children: ReactNode;
 }) {
@@ -51,7 +53,12 @@ export function Reveal({
   return (
     <Tag
       ref={ref}
-      className={cn("reveal", shown && "reveal-in", className)}
+      className={cn(
+        "reveal",
+        variant !== "up" && `reveal-${variant}`,
+        shown && "reveal-in",
+        className,
+      )}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}

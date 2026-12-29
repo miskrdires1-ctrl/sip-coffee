@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Coffee, Eye, Search, UtensilsCrossed, X } from "lucide-react";
+import { Coffee, Search, UtensilsCrossed, X } from "lucide-react";
 import type { CategoryDTO, ProductDTO } from "@/lib/types";
 import { fmt, lx, type Copy, type Lang } from "@/lib/i18n";
 import { formatETB } from "@/lib/money";
@@ -57,24 +57,6 @@ export function CafeMenu({
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-b from-cream-50 to-cream-100">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold-200/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-forest-200/40 blur-3xl" />
-        <div className="wrap relative py-9 sm:py-12">
-          <p className="eyebrow animate-fade-up">{cafe.kicker}</p>
-          <h1 className="mt-2.5 animate-fade-up font-display text-3xl font-semibold tracking-tight text-forest-950 sm:text-5xl" style={{ animationDelay: "60ms" }}>
-            {cafe.title}
-          </h1>
-          <p className="mt-3 max-w-2xl animate-fade-up text-[15px] leading-relaxed text-ink-soft" style={{ animationDelay: "120ms" }}>
-            {cafe.subtitle}
-          </p>
-          <p className="mt-4 inline-flex animate-fade-up items-center gap-1.5 rounded-full border border-forest-200 bg-forest-50 px-3.5 py-1.5 text-xs font-semibold text-forest-800" style={{ animationDelay: "180ms" }}>
-            <Eye size={14} className="shrink-0" />
-            {cafe.viewOnly}
-          </p>
-        </div>
-      </section>
-
       <div className="sticky top-[61px] z-30 border-b border-line bg-cream-100/95 backdrop-blur-md">
         <div className="wrap py-3">
           <div className="relative w-full">
