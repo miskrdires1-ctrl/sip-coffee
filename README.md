@@ -95,7 +95,7 @@ Secret values live only in `.env` (git-ignored) and in your hosting provider's e
 
 - Sign in at **`/admin/login`** (every `/admin/*` page redirects there when signed out).
 - The first administrator is created by `npm run db:seed` from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`. No credentials are hard-coded; the seed refuses to create the admin without an 8+ character `ADMIN_PASSWORD`.
-- Passwords are stored as salted **PBKDF2-SHA256** hashes (150 000 iterations) using WebCrypto (`src/lib/password.ts`), so they work on both Node.js and Cloudflare Workers.
+- Passwords are stored as salted **PBKDF2-SHA256** hashes (100 000 iterations, the Workers WebCrypto maximum) using WebCrypto (`src/lib/password.ts`), so they work on both Node.js and Cloudflare Workers.
 - Sign-in is throttled to 5 attempts per 15 minutes per IP; the login error is deliberately generic.
 - Additional staff accounts are managed in **Admin → Staff accounts** (create, change role, reset password, deactivate/reactivate). Deactivating a user ends their sessions.
 - Role permissions (stored on the `Role` table, enforced by `requirePermission` on every action and page):

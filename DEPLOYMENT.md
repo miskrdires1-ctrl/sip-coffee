@@ -141,7 +141,7 @@ npm run deploy:cf          # opennextjs-cloudflare build && opennextjs-cloudflar
 
 - **Secrets**: only in `.env` locally, in the host's env settings, and as Worker secrets (`wrangler secret put`). Never commit `.env`, `.neon`, or connection strings. If a database password, admin password or API token is ever exposed, rotate it (Neon console for the DB role; Admin → Staff accounts for users; Cloudflare dashboard → My Profile → API Tokens → Roll/Revoke for tokens) and redeploy if Worker secrets changed.
 - **Sessions**: random 256-bit tokens, stored as SHA-256 hashes in `Session`; cookie is `httpOnly`, `SameSite=Lax`, `Secure` in production, 7-day expiry. Sign-out, password reset and deactivation invalidate sessions server-side.
-- **Passwords**: salted PBKDF2-SHA256 (150 000 iterations, WebCrypto; `pbkdf2$…` format), min 8 characters on creation/reset.
+- **Passwords**: salted PBKDF2-SHA256 (100 000 iterations, the Workers WebCrypto maximum; `pbkdf2$…` format), min 8 characters on creation/reset.
 - **Rate limiting** is in Postgres (`RateLimit` table); entries older than 24 h are pruned opportunistically. Limits are listed in the README.
 - **Uploads**: `image/jpeg|png|webp|gif|avif` only, ≤ 8 MB, magic-byte sniffed, resized client-side before upload (no sharp on the server), served from `/api/media/[id]` with `nosniff` and immutable caching.
 - **Audit trail**: every admin mutation and public order/catering/review action is written to `AuditLog` (actor, entity, details) and visible per record.

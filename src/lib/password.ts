@@ -1,7 +1,8 @@
 // PBKDF2-SHA256 via WebCrypto so hashing works on both Node.js and Cloudflare Workers
-// (the node:crypto scrypt binding is not available in workerd).
+// (the node:crypto scrypt binding is not available in workerd). Workers caps PBKDF2 at 100k iterations.
 
-const ITERATIONS = 150_000;
+const ITERATIONS = 100_000;
+const MAX_ITERATIONS = 100_000;
 const KEY_BYTES = 32;
 const SALT_BYTES = 16;
 
@@ -46,7 +47,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
     const parts = stored.split("$");
     if (parts.length !== 4) return false;
     const iterations = Number(parts[1]);
-    if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 2_000_000) return false;
+    if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > MAX_ITERATIONS) return false;
     const salt = fromHex(parts[2]);
     const expected = fromHex(parts[3]);
     if (salt.length === 0 || expected.length === 0) return false;
