@@ -1,0 +1,674 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum FulfillmentType {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum CateringStatus {
+  REQUEST_RECEIVED
+  UNDER_REVIEW
+  QUOTATION_PREPARED
+  AWAITING_CUSTOMER_APPROVAL
+  CONFIRMED
+  PREPARING
+  DISPATCHED
+  EVENT_SETUP
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum CateringFulfillment {
+  DELIVERY
+  PICKUP
+  EVENT_SETUP
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+enum PackagePricing {
+  PER_PERSON
+  FLAT
+  CUSTOM
+}
+
+// ────────────────────────────── Auth / RBAC ──────────────────────────
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  permissions String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id                    String                @id @default(cuid())
+  email                 String                @unique
+  name                  String
+  passwordHash          String
+  roleId                String
+  role                  Role                  @relation(fields: [roleId], references: [id])
+  isActive              Boolean               @default(true)
+  lastLoginAt           DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  sessions              Session[]
+  auditLogs             AuditLog[]
+  orderStatusEvents     OrderStatusEvent[]
+  cateringStatusEvents  CateringStatusEvent[]
+  staffAssignments      StaffAssignment[]
+  moderatedReviews      Review[]
+  recordedPayments      Payment[]
+
+  @@index([roleId])
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ──────────────────────────── Customers ──────────────────────────────
+
+model Customer {
+  id               String           @id @default(cuid())
+  name             String
+  phone            String
+  email            String?
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  addresses        Address[]
+  orders           Order[]
+  cateringRequests CateringRequest[]
+
+  @@index([phone])
+  @@index([email])
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String?
+  line1      String
+  line2      String?
+  landmark   String?
+  city       String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+}
+
+// ────────────────────────────── Menu ─────────────────────────────────
+
+model Category {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  name          String
+  nameAm        String
+  description   String?
+  descriptionAm String?
+  image         String?
+  sortOrder     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  products      Product[]
+
+  @@index([sortOrder])
+}
+
+model Product {
+  id            String               @id @default(cuid())
+  categoryId    String
+  category      Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  slug          String               @unique
+  name          String
+  nameAm        String
+  description   String
+  descriptionAm String
+  basePrice     Decimal              @db.Decimal(12, 2)
+  image         String?
+  isAvailable   Boolean              @default(true)
+  isFeatured    Boolean              @default(false)
+  isPopular     Boolean              @default(false)
+  sortOrder     Int                  @default(0)
+  prepMinutes   Int?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  images        ProductImage[]
+  variants      ProductVariant[]
+  addOns        ProductAddOn[]
+  orderItems    OrderItem[]
+  cateringItems CateringRequestItem[]
+  packageItems  CateringPackageItem[]
+
+  @@index([categoryId, sortOrder])
+  @@index([isFeatured])
+  @@index([isAvailable])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  width     Int?
+  height    Int?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model ProductVariant {
+  id          String      @id @default(cuid())
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name        String
+  nameAm      String?
+  priceDelta  Decimal     @default(0) @db.Decimal(12, 2)
+  isDefault   Boolean     @default(false)
+  isAvailable Boolean     @default(true)
+  sortOrder   Int         @default(0)
+  orderItems  OrderItem[]
+
+  @@index([productId])
+}
+
+model AddOn {
+  id        String         @id @default(cuid())
+  name      String
+  nameAm    String
+  price     Decimal        @db.Decimal(12, 2)
+  isActive  Boolean        @default(true)
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  products  ProductAddOn[]
+}
+
+model ProductAddOn {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addOnId   String
+  addOn     AddOn   @relation(fields: [addOnId], references: [id], onDelete: Cascade)
+  sortOrder Int     @default(0)
+
+  @@unique([productId, addOnId])
+}
+
+// ───────────────────────────── Orders ────────────────────────────────
+
+model DeliveryZone {
+  id        String   @id @default(cuid())
+  name      String
+  nameAm    String?
+  fee       Decimal  @db.Decimal(12, 2)
+  etaMinutes Int     @default(45)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+model Order {
+  id              String              @id @default(cuid())
+  reference       String              @unique
+  customerId      String?
+  customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  fulfillment     FulfillmentType
+  deliveryZoneId  String?
+  deliveryZone    DeliveryZone?       @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  deliveryAddress String?
+  addressDetails  String?
+  landmark        String?
+  deliveryLat     Float?
+  deliveryLng     Float?
+  promisedAt      DateTime?
+  preferredTime   String?
+  instructions    String?
+  subtotal        Decimal             @db.Decimal(12, 2)
+  deliveryFee     Decimal             @default(0) @db.Decimal(12, 2)
+  total           Decimal             @db.Decimal(12, 2)
+  status          OrderStatus         @default(PENDING)
+  paymentMethod   PaymentMethod       @default(CASH_ON_DELIVERY)
+  paymentStatus   PaymentStatus       @default(UNPAID)
+  idempotencyKey  String?             @unique
+  placedAt        DateTime            @default(now())
+  confirmedAt     DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  items           OrderItem[]
+  payment         Payment?
+  statusHistory   OrderStatusEvent[]
+
+  @@index([customerPhone])
+  @@index([status])
+  @@index([placedAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id           String          @id @default(cuid())
+  orderId      String
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName  String
+  productNameAm String?
+  variantId    String?
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  variantName  String?
+  unitPrice    Decimal         @db.Decimal(12, 2)
+  quantity     Int
+  addOns       Json?
+  instructions String?
+  lineTotal    Decimal         @db.Decimal(12, 2)
+  createdAt    DateTime        @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model OrderStatusEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  orderId      String        @unique
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method       PaymentMethod @default(CASH_ON_DELIVERY)
+  status       PaymentStatus @default(UNPAID)
+  amount       Decimal       @db.Decimal(12, 2)
+  paidAt       DateTime?
+  recordedById String?
+  recordedBy   User?         @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+// ───────────────────────────── Catering ──────────────────────────────
+
+model EventType {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  name             String
+  nameAm           String
+  description      String?
+  descriptionAm    String?
+  image            String?
+  isActive         Boolean          @default(true)
+  sortOrder        Int              @default(0)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  cateringRequests CateringRequest[]
+
+  @@index([sortOrder])
+}
+
+model CateringPackage {
+  id            String                @id @default(cuid())
+  slug          String                @unique
+  name          String
+  nameAm        String
+  description   String
+  descriptionAm String
+  pricing       PackagePricing        @default(CUSTOM)
+  price         Decimal?              @db.Decimal(12, 2)
+  minGuests     Int?
+  maxGuests     Int?
+  features      String[]              @default([])
+  featuresAm    String[]              @default([])
+  isActive      Boolean               @default(true)
+  isFeatured    Boolean               @default(false)
+  sortOrder     Int                   @default(0)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  items         CateringPackageItem[]
+  requests      CateringRequest[]
+
+  @@index([sortOrder])
+}
+
+model CateringPackageItem {
+  id         String          @id @default(cuid())
+  packageId  String
+  package    CateringPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  productId  String?
+  product    Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  label      String
+  labelAm    String?
+  quantity   Int             @default(1)
+  isBeverage Boolean         @default(false)
+  sortOrder  Int             @default(0)
+
+  @@index([packageId])
+}
+
+model CateringService {
+  id          String   @id @default(cuid())
+  name        String
+  nameAm      String
+  description String?
+  descriptionAm String?
+  price       Decimal  @default(0) @db.Decimal(12, 2)
+  unit        String   @default("FLAT")
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CateringRequest {
+  id                   String                @id @default(cuid())
+  reference            String                @unique
+  customerId           String?
+  customer             Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName         String
+  customerPhone        String
+  customerEmail        String?
+  eventTypeId          String?
+  eventType            EventType?            @relation(fields: [eventTypeId], references: [id], onDelete: SetNull)
+  eventTypeName        String?
+  eventDate            DateTime
+  startTime            String
+  endTime              String?
+  guestCount           Int
+  packageId            String?
+  package              CateringPackage?      @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageName          String?
+  fulfillment          CateringFulfillment
+  venueName            String?
+  location             String?
+  deliveryAddress      String?
+  landmark             String?
+  pickupDate           DateTime?
+  pickupTime           String?
+  setupArrivalTime     String?
+  staffCount           Int?
+  tablesRequired       Int?
+  setupRequirements    Json?
+  dietaryPreferences   String?
+  specialInstructions  String?
+  additionalServices   Json?
+  estimatedSubtotal    Decimal?              @db.Decimal(12, 2)
+  estimatedTotal       Decimal?              @db.Decimal(12, 2)
+  quotedSubtotal       Decimal?              @db.Decimal(12, 2)
+  quotedDeliveryFee    Decimal               @default(0) @db.Decimal(12, 2)
+  quotedSetupFee       Decimal               @default(0) @db.Decimal(12, 2)
+  quotedDiscount       Decimal               @default(0) @db.Decimal(12, 2)
+  quotedTotal          Decimal?              @db.Decimal(12, 2)
+  quoteNotes           String?
+  quoteValidUntil      DateTime?
+  status               CateringStatus        @default(REQUEST_RECEIVED)
+  customerApprovalNote String?
+  customerApprovedAt   DateTime?
+  confirmedAt          DateTime?
+  completedAt          DateTime?
+  rejectionReason      String?
+  paymentStatus        PaymentStatus         @default(UNPAID)
+  finalAmount          Decimal?              @db.Decimal(12, 2)
+  paidAt               DateTime?
+  idempotencyKey       String?               @unique
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  items                CateringRequestItem[]
+  statusHistory        CateringStatusEvent[]
+  staffAssignments     StaffAssignment[]
+
+  @@index([customerPhone])
+  @@index([status])
+  @@index([eventDate])
+  @@index([createdAt])
+  @@index([customerId])
+}
+
+model CateringRequestItem {
+  id           String          @id @default(cuid())
+  requestId    String
+  request      CateringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name         String
+  nameAm       String?
+  categoryName String?
+  unitPrice    Decimal         @default(0) @db.Decimal(12, 2)
+  quantity     Int             @default(1)
+  lineTotal    Decimal         @default(0) @db.Decimal(12, 2)
+  notes        String?
+
+  @@index([requestId])
+}
+
+model CateringStatusEvent {
+  id        String         @id @default(cuid())
+  requestId String
+  request   CateringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  status    CateringStatus
+  note      String?
+  userId    String?
+  user      User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime       @default(now())
+
+  @@index([requestId])
+}
+
+model StaffAssignment {
+  id           String           @id @default(cuid())
+  requestId    String
+  request      CateringRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  staffName    String
+  role         String?
+  notes        String?
+  status       String           @default("ASSIGNED")
+  assignedAt   DateTime         @default(now())
+
+  @@index([requestId])
+}
+
+// ───────────────────────────── Reviews ───────────────────────────────
+
+model Review {
+  id            String       @id @default(cuid())
+  customerName  String
+  rating        Int
+  comment       String
+  category      String?
+  status        ReviewStatus @default(PENDING)
+  isFeatured    Boolean      @default(false)
+  adminNote     String?
+  createdAt     DateTime     @default(now())
+  moderatedAt   DateTime?
+  moderatedById String?
+  moderatedBy   User?        @relation(fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ───────────────────────────── Content ───────────────────────────────
+
+model Offer {
+  id            String    @id @default(cuid())
+  title         String
+  titleAm       String
+  description   String
+  descriptionAm String
+  image         String?
+  badge         String?
+  isActive      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model RestaurantSettings {
+  id                    Int      @id @default(1)
+  name                  String
+  nameAm                String
+  tagline               String
+  taglineAm             String
+  logoUrl               String?
+  heroTitle             String
+  heroTitleAm           String
+  heroSubtitle          String
+  heroSubtitleAm        String
+  heroImage             String?
+  aboutTitle            String
+  aboutTitleAm          String
+  aboutText             String
+  aboutTextAm           String
+  aboutImage            String?
+  phone                 String
+  phoneAlt              String?
+  email                 String
+  address               String
+  addressAm             String
+  city                  String
+  mapUrl                String?
+  openingHours          Json
+  openingHoursAm        Json?
+  deliveryEnabled       Boolean  @default(true)
+  pickupEnabled         Boolean  @default(true)
+  cateringEnabled       Boolean  @default(true)
+  deliveryFee           Decimal  @default(0) @db.Decimal(12, 2)
+  prepMinutes           Int      @default(25)
+  freeDeliveryThreshold Decimal? @db.Decimal(12, 2)
+  minOrderAmount        Decimal  @default(0) @db.Decimal(12, 2)
+  deliveryNote          String?
+  deliveryNoteAm        String?
+  currency              String   @default("ETB")
+  defaultLanguage       String   @default("en")
+  supportedLanguages    String[] @default(["en", "am"])
+  facebook              String?
+  instagram             String?
+  tiktok                String?
+  telegram              String?
+  twitter               String?
+  cateringIntro         String
+  cateringIntroAm       String
+  cateringImage         String?
+  updatedAt             DateTime @updatedAt
+}
+
+// ────────────────────── Operations / Infrastructure ──────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  body      String?
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  size      Int
+  width     Int?
+  height    Int?
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+model RateLimit {
+  id          String   @id @default(cuid())
+  key         String
+  windowStart DateTime
+  count       Int      @default(1)
+
+  @@unique([key, windowStart])
+}

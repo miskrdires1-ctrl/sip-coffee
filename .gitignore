@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+build
+.env
+.env*.local
+.neon
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.tmp
+vibe_images
+.open-next
+.wrangler
+.dev.vars
+cloudflare-env.d.ts
