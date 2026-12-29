@@ -12,9 +12,9 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "setup": "prisma migrate deploy && tsx prisma/seed.ts",
-    "build:cf": "opennextjs-cloudflare build",
-    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "build:cf": "node scripts/fix-opennext-win.mjs && opennextjs-cloudflare build",
+    "preview:cf": "node scripts/fix-opennext-win.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "node scripts/fix-opennext-win.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv ./cloudflare-env.d.ts"
   },
   "prisma": {

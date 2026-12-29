@@ -95,6 +95,7 @@ npm run deploy:cf          # opennextjs-cloudflare build && opennextjs-cloudflar
 - **Size limits** — the Free plan allows 3 MiB compressed per Worker; `qrcode` is imported via `qrcode/lib/core/qrcode` + `qrcode/lib/renderer/svg-tag` precisely to avoid pulling Node-only renderers. If the bundle ever exceeds the limit, check imports before changing platforms.
 - **Neon + Workers** — `@neondatabase/serverless` works over HTTPS/WebSocket from Workers; keep the `-pooler` host in `DATABASE_URL`. The app retries once/twice on Neon cold-start connection errors (`P1001/P1002/P1017`) and uses 20 s interactive transaction timeouts.
 - **Logs** — `npx wrangler tail` streams live Worker logs; observability is enabled in `wrangler.jsonc`.
+- **Windows build note** — `npm run build:cf` / `deploy:cf` / `preview:cf` first run `scripts/fix-opennext-win.mjs`. It patches OpenNext's traced-file copier so that, when Windows refuses to create symlinks (no Developer Mode / admin), it falls back to a recursive copy instead of failing with `EPERM: operation not permitted, symlink`. The patch is a no-op on Linux/macOS and on repeat runs.
 - **Custom domain** — Cloudflare dashboard → Workers & Pages → `sip-coffee` → Settings → Domains & Routes → Add custom domain, then update `NEXT_PUBLIC_SITE_URL` and redeploy.
 
 ---
