@@ -104,7 +104,7 @@ export default async function AdminOrdersPage({
 
       <form method="GET" className="mb-5 flex gap-2">
         {status !== "ALL" && <input type="hidden" name="status" value={status} />}
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input name="q" defaultValue={q} placeholder="Search by reference, customer name or phone…" className="input pl-9" aria-label="Search orders" />
         </div>
@@ -126,7 +126,8 @@ export default async function AdminOrdersPage({
             text={q || status !== "ALL" ? "Try a different filter or search term." : "Orders placed on the website will appear here instantly."}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-cream-50 text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
@@ -175,7 +176,48 @@ export default async function AdminOrdersPage({
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+
+            {/* Phone card list */}
+            <ul className="divide-y divide-line-soft md:hidden">
+              {orders.map((o) => (
+                <li key={o.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link href={`/admin/orders/${o.id}`} className="font-mono text-[13px] font-semibold text-forest-800 hover:underline">
+                        {o.reference}
+                      </Link>
+                      <p className="text-xs text-ink-muted">
+                        {o._count.items} item{o._count.items === 1 ? "" : "s"} · {label(FULFILLMENT_LABELS[o.fulfillment], "en")}
+                      </p>
+                    </div>
+                    <StatusPill label={label(ORDER_STATUS_LABELS[o.status], "en")} tone={ORDER_STATUS_TONE[o.status]} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Customer</dt>
+                      <dd className="truncate font-medium text-forest-950">{o.customerName}</dd>
+                      <dd className="text-xs text-ink-muted" dir="ltr">{o.customerPhone}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Placed</dt>
+                      <dd className="font-medium text-forest-950">{fmtDateTime(o.placedAt)}</dd>
+                      <dd className="text-xs text-ink-muted">{relativeTime(o.placedAt)}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-line-soft pt-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-forest-950">{formatMoney(o.total)}</span>
+                      <StatusPill label={label(PAYMENT_STATUS_LABELS[o.paymentStatus], "en")} tone={PAYMENT_STATUS_TONE[o.paymentStatus]} />
+                    </div>
+                    <Link href={`/admin/orders/${o.id}`} className="btn btn-primary btn-sm">
+                      Open
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
 

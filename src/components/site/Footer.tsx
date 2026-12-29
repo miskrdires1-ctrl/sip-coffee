@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import type { RestaurantSettings } from "@prisma/client";
 import { Clock, Mail, MapPin, Music2, Phone, Send } from "lucide-react";
 import { getCopy, lx, type Lang } from "@/lib/i18n";
-import { dayLabel, parseHours } from "@/lib/settings";
+import { dayLabel, getContact } from "@/lib/settings";
 
 type IconProps = { size?: number };
 
@@ -36,7 +36,8 @@ function XIcon({ size = 16 }: IconProps) {
 export function Footer({ settings, lang }: { settings: RestaurantSettings | null; lang: Lang }) {
   const t = getCopy(lang);
   const year = new Date().getFullYear();
-  const hours = parseHours(settings?.openingHours);
+  const contact = getContact(settings);
+  const hours = contact.hours;
   const socialItems: { href: string | null | undefined; label: string; Icon: ComponentType<IconProps> }[] = [
     { href: settings?.facebook, label: "Facebook", Icon: FacebookIcon },
     { href: settings?.instagram, label: "Instagram", Icon: InstagramIcon },
@@ -109,37 +110,29 @@ export function Footer({ settings, lang }: { settings: RestaurantSettings | null
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-400">{t.footer.contact}</h3>
           <ul className="mt-4 space-y-3 text-sm">
-            {settings?.phone && (
+            {contact.phone && (
               <li className="flex items-start gap-2.5">
                 <Phone size={15} className="mt-0.5 shrink-0 text-gold-400" />
-                <a href={`tel:${settings.phone}`} dir="ltr" className="transition hover:text-cream-50">{settings.phone}</a>
-              </li>
-            )}
-            {settings?.email && (
-              <li className="flex items-start gap-2.5">
-                <Mail size={15} className="mt-0.5 shrink-0 text-gold-400" />
-                <a href={`mailto:${settings.email}`} className="break-all transition hover:text-cream-50">{settings.email}</a>
-              </li>
-            )}
-            {settings?.address && (
-              <li className="flex items-start gap-2.5">
-                <MapPin size={15} className="mt-0.5 shrink-0 text-gold-400" />
-                <span>{lx(lang, settings.address, settings.addressAm)}{settings.city ? `, ${settings.city}` : ""}</span>
+                <a href={`tel:${contact.phone}`} dir="ltr" className="transition hover:text-cream-50">{contact.phone}</a>
               </li>
             )}
             <li className="flex items-start gap-2.5">
+              <Mail size={15} className="mt-0.5 shrink-0 text-gold-400" />
+              <a href={`mailto:${contact.email}`} className="break-all transition hover:text-cream-50">{contact.email}</a>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <MapPin size={15} className="mt-0.5 shrink-0 text-gold-400" />
+              <span>{lx(lang, contact.address, contact.addressAm)}{contact.city ? `, ${lx(lang, contact.city, contact.cityAm)}` : ""}</span>
+            </li>
+            <li className="flex items-start gap-2.5">
               <Clock size={15} className="mt-0.5 shrink-0 text-gold-400" />
-              {hours.length > 0 ? (
-                <span className="space-y-0.5">
-                  {hours.map((h) => (
-                    <span key={h.day} className="block">
-                      {dayLabel(h.day, lang)}: {h.closed ? t.common.close : `${h.open} – ${h.close}`}
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                <span>{t.footer.hoursNotSet}</span>
-              )}
+              <span className="space-y-0.5">
+                {hours.map((h) => (
+                  <span key={h.day} className="block">
+                    {dayLabel(h.day, lang)}: {h.closed ? t.common.close : `${h.open} – ${h.close}`}
+                  </span>
+                ))}
+              </span>
             </li>
           </ul>
         </div>

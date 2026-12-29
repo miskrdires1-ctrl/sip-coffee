@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Prisma, ReviewStatus } from "@prisma/client";
-import { MessageSquareHeart } from "lucide-react";
+import { MessageSquareHeart, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageAccess } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/dates";
@@ -83,6 +83,15 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
           ) : undefined
         }
       />
+
+      {(counts.get("APPROVED") ?? 0) === 0 && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          <Sparkles size={17} className="mt-0.5 shrink-0" />
+          <p>
+            <strong>No published reviews yet.</strong> Until the first real review arrives, the website shows a built-in starter set of guest reviews on the homepage and feedback page. Publishing or receiving any review replaces the starter set automatically.
+          </p>
+        </div>
+      )}
 
       <div className="no-scrollbar mb-5 flex gap-1.5 overflow-x-auto pb-1">
         {TABS.map((t) => {

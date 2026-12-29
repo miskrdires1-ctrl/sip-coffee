@@ -10,26 +10,30 @@ import {
   Mail,
   MapPin,
   Phone,
+  Sparkles,
   Truck,
 } from "lucide-react";
 import { FeaturedGrid } from "@/components/menu/FeaturedGrid";
 import { Reveal } from "@/components/site/Reveal";
 import { Stars } from "@/components/site/Stars";
-import { getActiveOffers, getApprovedReviews, getMenu } from "@/lib/catalog";
+import { getActiveOffers, getMenu } from "@/lib/catalog";
+import { getReviewsForDisplay, reviewAverage } from "@/lib/reviews";
 import { getLang } from "@/lib/lang-server";
-import { getCopy, lx } from "@/lib/i18n";
-import { getSettings, parseHours, dayLabel } from "@/lib/settings";
+import { fmt, getCopy, lx } from "@/lib/i18n";
+import { getSettings, getContact, dayLabel } from "@/lib/settings";
 import { formatDate } from "@/lib/utils";
 
 export default async function HomePage() {
   const lang = await getLang();
   const t = getCopy(lang);
-  const [settings, menu, offers, reviews] = await Promise.all([
+  const [settings, menu, offers, reviewData] = await Promise.all([
     getSettings(),
     getMenu(),
     getActiveOffers(),
-    getApprovedReviews(6),
+    getReviewsForDisplay(lang, 6),
   ]);
+  const reviews = reviewData.reviews;
+  const usingDefaultReviews = reviewData.usingDefaults;
 
   const featured = menu.products.filter((p) => p.isFeatured);
   const featuredList = (
@@ -38,8 +42,20 @@ export default async function HomePage() {
       : [...featured, ...menu.products.filter((p) => p.isPopular && !p.isFeatured)]
   ).slice(0, 8);
 
-  const hours = parseHours(settings?.openingHours);
-  const hasContact = Boolean(settings?.phone || settings?.email || settings?.address || hours.length > 0);
+  const contact = getContact(settings);
+  const hours = contact.hours;
+  const directionsHref =
+    contact.mapUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([settings?.name ?? "Sip Coffee", contact.address, contact.city].filter(Boolean).join(" "))}`;
+  const avgRating = reviewAverage(reviews);
+  const categoryKeys = Object.keys(t.feedback.categories) as (keyof typeof t.feedback.categories)[];
+  const initialsOf = (name: string) =>
+    name
+      .split(/\s+/)
+      .map((p) => p[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
 
   const values = [
     { Icon: Coffee, title: t.home.v1Title, text: t.home.v1Text },
@@ -292,39 +308,78 @@ export default async function HomePage() {
       )}
 
       {/* ── Reviews ──────────────────────────────────────────── */}
-      <section className="bg-cream-100 py-16 sm:py-20">
-        <div className="wrap">
+      <section className="relative overflow-hidden bg-cream-100 py-16 sm:py-20">
+        <span className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-gold-300/20 blur-3xl" aria-hidden="true" />
+        <span className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-forest-300/20 blur-3xl" aria-hidden="true" />
+        <div className="wrap relative">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <Reveal className="max-w-2xl">
               <p className="eyebrow">{t.home.reviewsKicker}</p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-forest-950 sm:text-4xl">
                 {t.home.reviewsTitle}
               </h2>
+              {reviews.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-gold-300 bg-white px-3 py-1.5 shadow-sm">
+                    <span className="font-display text-lg font-semibold leading-none text-forest-950">{avgRating.toFixed(1)}</span>
+                    <Stars rating={Math.round(avgRating)} size={15} />
+                  </span>
+                  <span className="text-sm text-ink-muted">{fmt(t.feedback.ratingSummary, { n: reviews.length })}</span>
+                </div>
+              )}
             </Reveal>
             <Link href="/feedback" className="btn btn-outline btn-md">
               {t.home.writeReview}
+              <ArrowRight size={15} />
             </Link>
           </div>
-          {reviews.length === 0 ? (
-            <div className="mt-8 rounded-3xl border border-dashed border-line bg-cream-50 px-6 py-12 text-center">
-              <Stars rating={5} size={18} />
-              <p className="mt-3 text-[15px] text-ink-soft">{t.home.reviewsEmpty}</p>
-            </div>
-          ) : (
-            <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((r, i) => (
-                <Reveal key={r.id} as="figure" delay={(i % 6) * 70} className="card flex flex-col p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-forest-950/5">
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {reviews.map((r, i) => (
+              <Reveal
+                key={r.id}
+                as="figure"
+                delay={(i % 6) * 70}
+                variant={i % 3 === 1 ? "zoom" : "up"}
+                className="group card relative flex flex-col overflow-hidden p-6 transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/60 hover:shadow-lg hover:shadow-forest-950/5"
+              >
+                <span
+                  className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gold-300/25 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
+                  aria-hidden="true"
+                />
+                <span
+                  className="pointer-events-none absolute right-5 top-3 font-display text-5xl leading-none text-gold-400/30 transition-transform duration-500 group-hover:scale-110 group-hover:text-gold-400/60"
+                  aria-hidden="true"
+                >
+                  ”
+                </span>
+                <div className="flex items-center justify-between gap-2">
                   <Stars rating={r.rating} />
-                  <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-ink-soft">
-                    “{r.comment}”
-                  </blockquote>
-                  <figcaption className="mt-4 flex items-center justify-between gap-2 border-t border-line-soft pt-3 text-sm">
-                    <span className="font-semibold text-forest-900">{r.customerName}</span>
-                    <span className="text-xs text-ink-muted">{formatDate(r.createdAt, lang)}</span>
-                  </figcaption>
-                </Reveal>
-              ))}
-            </div>
+                  {r.category && (categoryKeys as string[]).includes(r.category) && (
+                    <span className="badge bg-cream-200 text-forest-800">
+                      {t.feedback.categories[r.category as keyof typeof t.feedback.categories]}
+                    </span>
+                  )}
+                </div>
+                <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed text-ink-soft">“{r.comment}”</blockquote>
+                <figcaption className="mt-4 flex items-center gap-3 border-t border-line-soft pt-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest-800 text-xs font-bold text-gold-300 transition-transform duration-300 group-hover:scale-110">
+                    {initialsOf(r.customerName)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-forest-900">{r.customerName}</span>
+                    <span className="block text-xs text-ink-muted">{formatDate(r.createdAt, lang)}</span>
+                  </span>
+                </figcaption>
+              </Reveal>
+            ))}
+          </div>
+          {usingDefaultReviews && (
+            <Reveal delay={160}>
+              <p className="mt-7 flex items-center justify-center gap-2 text-center text-sm text-ink-muted">
+                <Sparkles size={15} className="animate-twinkle text-gold-500" aria-hidden="true" />
+                {t.home.reviewsDefaultNote}
+              </p>
+            </Reveal>
           )}
         </div>
       </section>
@@ -337,60 +392,48 @@ export default async function HomePage() {
             <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-forest-950 sm:text-4xl">
               {t.home.infoTitle}
             </h2>
-            {hasContact ? (
-              <ul className="mt-6 space-y-4 text-[15px] text-ink-soft">
-                {settings?.phone && (
-                  <li className="flex items-start gap-3">
-                    <Phone size={17} className="mt-0.5 shrink-0 text-gold-600" />
-                    <a href={`tel:${settings.phone}`} dir="ltr" className="font-medium text-forest-900 hover:underline">
-                      {settings.phone}
-                    </a>
-                  </li>
-                )}
-                {settings?.email && (
-                  <li className="flex items-start gap-3">
-                    <Mail size={17} className="mt-0.5 shrink-0 text-gold-600" />
-                    <a href={`mailto:${settings.email}`} className="font-medium text-forest-900 hover:underline">
-                      {settings.email}
-                    </a>
-                  </li>
-                )}
-                {settings?.address && (
-                  <li className="flex items-start gap-3">
-                    <MapPin size={17} className="mt-0.5 shrink-0 text-gold-600" />
-                    <span>
-                      {lx(lang, settings.address, settings.addressAm)}
-                      {settings.city ? `, ${settings.city}` : ""}
-                    </span>
-                  </li>
-                )}
-                {hours.length > 0 && (
-                  <li className="flex items-start gap-3">
-                    <Clock size={17} className="mt-0.5 shrink-0 text-gold-600" />
-                    <div>
-                      <p className="mb-1 font-medium text-forest-900">{t.footer.hours}</p>
-                      <div className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-0.5 text-sm">
-                        {hours.map((h) => (
-                          <div key={h.day} className="contents">
-                            <span className="text-ink-muted">{dayLabel(h.day, lang)}</span>
-                            <span dir="ltr">{h.closed ? t.common.close : `${h.open} – ${h.close}`}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft">{t.home.infoEmpty}</p>
-            )}
-            <div className="mt-7 flex flex-wrap gap-3">
-              {settings?.mapUrl && (
-                <a href={settings.mapUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-md">
-                  <MapPin size={15} />
-                  {t.home.getDirections}
-                </a>
+            <ul className="mt-6 space-y-4 text-[15px] text-ink-soft">
+              {contact.phone && (
+                <li className="group flex items-start gap-3">
+                  <Phone size={17} className="mt-0.5 shrink-0 text-gold-600 transition-transform duration-300 group-hover:scale-110" />
+                  <a href={`tel:${contact.phone}`} dir="ltr" className="font-medium text-forest-900 hover:underline">
+                    {contact.phone}
+                  </a>
+                </li>
               )}
+              <li className="group flex items-start gap-3">
+                <Mail size={17} className="mt-0.5 shrink-0 text-gold-600 transition-transform duration-300 group-hover:scale-110" />
+                <a href={`mailto:${contact.email}`} className="font-medium text-forest-900 hover:underline">
+                  {contact.email}
+                </a>
+              </li>
+              <li className="group flex items-start gap-3">
+                <MapPin size={17} className="mt-0.5 shrink-0 text-gold-600 transition-transform duration-300 group-hover:scale-110" />
+                <span className="font-medium text-forest-900">
+                  {lx(lang, contact.address, contact.addressAm)}
+                  {contact.city ? `, ${lx(lang, contact.city, contact.cityAm)}` : ""}
+                </span>
+              </li>
+              <li className="flex items-start gap-3">
+                <Clock size={17} className="mt-0.5 shrink-0 text-gold-600" />
+                <div>
+                  <p className="mb-1 font-medium text-forest-900">{t.footer.hours}</p>
+                  <div className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-0.5 text-sm">
+                    {hours.map((h) => (
+                      <div key={h.day} className="contents">
+                        <span className="text-ink-muted">{dayLabel(h.day, lang)}</span>
+                        <span dir="ltr">{h.closed ? t.common.close : `${h.open} – ${h.close}`}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            </ul>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href={directionsHref} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-md">
+                <MapPin size={15} />
+                {t.home.getDirections}
+              </a>
               <Link href="/contact" className="btn btn-outline btn-md">
                 {t.nav.contact}
               </Link>

@@ -80,7 +80,7 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
       />
 
       <form method="GET" className="mb-5 flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input name="q" defaultValue={q} placeholder="Search by name, phone or email…" className="input pl-9" aria-label="Search customers" />
         </div>
@@ -102,7 +102,8 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
             text={q ? "Try a different name, phone number or email." : "Customers are created automatically when someone places an order, books catering or leaves feedback."}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-cream-50 text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
@@ -144,7 +145,47 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+
+            {/* Phone card list */}
+            <ul className="divide-y divide-line-soft md:hidden">
+              {customers.map((c) => (
+                <li key={c.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link href={`/admin/customers/${c.id}`} className="font-medium text-forest-950 hover:underline">
+                        {c.name}
+                      </Link>
+                      <p className="text-xs text-ink-muted" dir="ltr">{c.phone}</p>
+                      {(upcoming.get(c.id) ?? 0) > 0 && (
+                        <p className="text-xs text-forest-700">{upcoming.get(c.id)} upcoming catering event{upcoming.get(c.id) === 1 ? "" : "s"}</p>
+                      )}
+                    </div>
+                    <Link href={`/admin/customers/${c.id}`} className="btn btn-primary btn-sm">
+                      Open
+                    </Link>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-cream-50 px-3 py-2 text-center">
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Orders</dt>
+                      <dd className="text-sm font-semibold text-forest-950">{c._count.orders}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Total spent</dt>
+                      <dd className="text-sm font-semibold text-forest-950">{formatMoney(spent.get(c.id) ?? 0)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] text-ink-muted">Catering</dt>
+                      <dd className="text-sm font-semibold text-forest-950">{c._count.cateringRequests}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 truncate text-xs text-ink-muted">
+                    Since {fmtDate(c.createdAt)}{c.email ? ` · ${c.email}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
 

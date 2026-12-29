@@ -218,7 +218,7 @@ async function ListView({
 
       <form method="GET" className="mb-5 flex gap-2">
         {status !== "ALL" && <input type="hidden" name="status" value={status} />}
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input name="q" defaultValue={q} placeholder="Search by reference, customer, phone or event type…" className="input pl-9" aria-label="Search catering requests" />
         </div>
@@ -240,7 +240,8 @@ async function ListView({
             text={q || status !== "ALL" ? "Try a different filter or search term." : "New catering requests from the website will appear here."}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[940px] text-left text-sm">
               <thead className="bg-cream-50 text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
@@ -299,7 +300,52 @@ async function ListView({
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+
+            {/* Phone card list */}
+            <ul className="divide-y divide-line-soft md:hidden">
+              {requests.map((r) => (
+                <li key={r.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link href={`/admin/catering/${r.id}`} className="font-mono text-[13px] font-semibold text-forest-800 hover:underline">
+                        {r.reference}
+                      </Link>
+                      <p className="truncate text-sm font-medium text-forest-950">{r.customerName}</p>
+                      <p className="text-xs text-ink-muted" dir="ltr">{r.customerPhone}</p>
+                    </div>
+                    <StatusPill label={label(CATERING_STATUS_LABELS[r.status], "en")} tone={CATERING_STATUS_TONE[r.status]} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Event</dt>
+                      <dd className="truncate text-forest-950">{r.eventTypeName ?? "—"}</dd>
+                      <dd className="truncate text-xs text-ink-muted">{r.packageName ?? "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Date</dt>
+                      <dd className="text-forest-950">{fmtDate(r.eventDate)} · {r.startTime}</dd>
+                      <dd className="text-xs text-ink-muted">{r.guestCount} guests · {label(CATERING_FULFILLMENT_LABELS[r.fulfillment], "en")}</dd>
+                    </div>
+                  </dl>
+                  {r.status === "AWAITING_CUSTOMER_APPROVAL" && r.customerApprovedAt && (
+                    <p className="mt-2 text-[11px] font-semibold text-emerald-700">Customer approved — confirm booking</p>
+                  )}
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-line-soft pt-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-forest-950">
+                        {r.quotedTotal != null ? formatMoney(r.quotedTotal) : r.estimatedTotal != null ? <span className="font-normal text-ink-muted">≈ {formatMoney(r.estimatedTotal)}</span> : "—"}
+                      </span>
+                      <StatusPill label={label(PAYMENT_STATUS_LABELS[r.paymentStatus], "en")} tone={PAYMENT_STATUS_TONE[r.paymentStatus]} className="text-[10px]" />
+                    </div>
+                    <Link href={`/admin/catering/${r.id}`} className="btn btn-primary btn-sm">
+                      Open
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
 
